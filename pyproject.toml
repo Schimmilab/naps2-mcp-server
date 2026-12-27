@@ -15,6 +15,12 @@ dependencies = [
 [project.scripts]
 naps2-mcp = "naps2_mcp.server:main"
 
+[project.optional-dependencies]
+app = [
+    "numpy==2.4.6",
+    "opencv-python-headless==5.1.0.95",
+]
+
 [dependency-groups]
 dev = [
     "pytest==9.1.1",
