@@ -1,0 +1,28 @@
+[project]
+name = "naps2-mcp-server"
+version = "0.1.0"
+description = "MCP-Server für NAPS2: Dokumente scannen, auch doppelseitig mit einem einseitigen Einzug, als durchsuchbares PDF"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Jürgen Schilling" }]
+requires-python = ">=3.11"
+dependencies = [
+    "fastmcp==4.1.2",
+    "pillow==13.0.0",
+    "pypdf==7.4.2",
+]
+
+[project.scripts]
+naps2-mcp = "naps2_mcp.server:main"
+
+[dependency-groups]
+dev = [
+    "pytest==9.1.1",
+]
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/naps2_mcp"]
