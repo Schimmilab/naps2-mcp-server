@@ -20,7 +20,7 @@ from pathlib import Path
 from PIL import Image
 from pypdf import PdfReader
 
-from naps2_mcp import naps2, server
+from naps2_mcp import bild, naps2, server
 from naps2_mcp.sperre import scanner_sperre
 from naps2_mcp.vorgang import Vorgang, VorgangFehler, arbeit, kurzname, sortieren, wirkt_leer
 
@@ -193,7 +193,7 @@ def dateiname(titel: str) -> str:
 
 
 def op_name(a: dict) -> dict:
-    return {"name": dateiname(str(a.get("titel") or "")) + ".pdf"}
+    return {"name": dateiname(str(a.get("titel") or "")) + bild.FORMATE.get(a.get("format"), ".pdf")}
 
 
 def op_ziele(_: dict) -> dict:
@@ -209,12 +209,22 @@ def op_ordner_waehlen(_: dict) -> dict:
     return {"pfad": r.stdout.strip().rstrip("/") or None}
 
 
-def op_speichern(a: dict) -> dict:
+def _wohin(a: dict) -> tuple[str, Path]:
     titel, ziel = str(a.get("titel") or "").strip(), Path(str(a.get("ordner") or "")).expanduser()
     if not titel:
         raise ValueError("Bitte einen Namen eingeben.")
     if not ziel.is_absolute() or not ziel.is_dir():
         raise VorgangFehler(f"Den Ordner {ziel} gibt es gerade nicht. Ist das Laufwerk verbunden?")
+    return titel, ziel
+
+
+def op_bild_speichern(a: dict) -> dict:
+    titel, ziel = _wohin(a)
+    return bild.speichern(a, ziel, dateiname(titel))
+
+
+def op_speichern(a: dict) -> dict:
+    titel, ziel = _wohin(a)
     with scanner_sperre(), _dok:
         d = Dokument.offen()
         if not d or not d.daten["seiten"]:
@@ -248,7 +258,9 @@ def op_speichern(a: dict) -> dict:
 
 OPS = {"stand": op_stand, "geraet": op_geraet, "scannen": op_scannen, "ordnen": op_ordnen, "bild": op_bild, "name": op_name,
        "stapel_verwerfen": op_stapel_verwerfen, "verwerfen": op_verwerfen, "ziele": op_ziele,
-       "ordner_waehlen": op_ordner_waehlen, "speichern": op_speichern}
+       "ordner_waehlen": op_ordner_waehlen, "speichern": op_speichern,
+       "bild_stand": bild.op_stand, "bild_scannen": bild.op_scannen, "bild_setzen": bild.op_setzen, "bild_glas": bild.op_glas,
+       "bild_teil": bild.op_teil, "bild_verwerfen": bild.op_verwerfen, "bild_speichern": op_bild_speichern}
 
 
 def env_aus_claude(datei: Path) -> None:

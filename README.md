@@ -30,6 +30,7 @@ claude mcp add scanner --scope user \
 | `SCANNER_ABLAGE` | Zielordner, Standard `~/Documents/Scans` |
 | `SCANNER_WEITERE_ORDNER` | Weitere erlaubte Zielordner, getrennt wie in `PATH`. Ohne sie wird nur in die Ablage und ihre Unterordner gespeichert |
 | `SCANNER_OCR` | Sprache der Texterkennung, Standard `deu` |
+| `SCANNER_MASSSTAB` | Maßstabsfehler des Flachbetts für Bild / Karte als `quer,längs`, z. B. `1.01,1.005`; ohne Angabe `~/.config/naps2-mcp/geraet.json` mit `{"massstab": [1.01, 1.005]}`, sonst 1 |
 | `SCANNER_TREIBER` | NAPS2-Treiber: `escl` (Standard), `apple`, `sane`, `wia`, `twain` |
 | `SCANNER_NAPS2` | Pfad zu NAPS2, falls es nicht gefunden wird |
 | `SCANNER_ARBEIT` | Arbeitsordner für offene Vorgänge, Standard `~/.cache/naps2-mcp` |
