@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 import pytest
 
-from naps2_mcp.zuschnitt import ausschneiden, finde_teile
+from naps2_mcp.zuschnitt import ausschneiden, entzerren, finde_teile, massstab
 
 DPI = 150
 PX = DPI / 25.4
@@ -74,3 +74,27 @@ def test_ausschnitt_ist_gerade_nicht_gespiegelt_und_ohne_rand():
     rot = np.argwhere((a[:, :, 2] > 200) & (a[:, :, 1] < 80))
     y, x = rot.mean(0) / a.shape[:2]
     assert (x < 0.5 and y < 0.5) or (x > 0.5 and y > 0.5)          # gedreht erlaubt, gespiegelt nicht
+
+
+@pytest.mark.parametrize("winkel", [0, 30, 88])
+def test_massstabsfehler_wird_herausgerechnet(winkel):
+    echt = karte(glas(), 600, 500, winkel)
+    verzerrt = cv2.resize(echt, None, fx=1.03, fy=1.01, interpolation=cv2.INTER_CUBIC)
+    roh, = finde_teile(verzerrt, DPI)
+    assert max(abs(roh.breite_mm - 85), abs(roh.hoehe_mm - 55)) > 0.6      # ohne Korrektur falsch
+    t, = finde_teile(entzerren(verzerrt, (1.03, 1.01)), DPI)
+    assert t.breite_mm == pytest.approx(85, abs=0.6) and t.hoehe_mm == pytest.approx(55, abs=0.6)
+
+
+def test_massstab_aus_umgebung(monkeypatch):
+    monkeypatch.delenv("SCANNER_MASSSTAB", raising=False)
+    assert massstab() == (1.0, 1.0)
+    monkeypatch.setenv("SCANNER_MASSSTAB", "1.0106,1.0064")
+    assert massstab() == (1.0106, 1.0064)
+
+
+@pytest.mark.parametrize("wert", ["1.01", "a,b", "1,2,3", "1.2,1.0"])
+def test_unsinniger_massstab_bricht_ab(monkeypatch, wert):
+    monkeypatch.setenv("SCANNER_MASSSTAB", wert)
+    with pytest.raises(ValueError, match="SCANNER_MASSSTAB"):
+        massstab()

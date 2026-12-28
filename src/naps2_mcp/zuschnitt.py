@@ -5,6 +5,7 @@ Raumlicht erzeugt bei offenem Deckel helle Flecken: Sie haben keine scharfe Kant
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 
 import cv2
@@ -23,6 +24,29 @@ class Teil:
     breite_mm: float
     hoehe_mm: float
     guete: float
+
+
+def massstab() -> tuple[float, float]:
+    """Gemessener Maßstabsfehler des Flachbetts (quer, längs) aus SCANNER_MASSSTAB, z. B. "1.0106,1.0064"."""
+    roh = os.environ.get("SCANNER_MASSSTAB", "").strip()
+    if not roh:
+        return 1.0, 1.0
+    try:
+        quer, laengs = (float(x) for x in roh.split(","))
+    except ValueError:
+        raise ValueError(f"SCANNER_MASSSTAB={roh!r}: erwartet werden zwei Zahlen wie 1.0106,1.0064") from None
+    if not (0.95 <= quer <= 1.05 and 0.95 <= laengs <= 1.05):
+        raise ValueError(f"SCANNER_MASSSTAB={roh!r}: Werte außerhalb 0,95 bis 1,05 sind kein Scannerfehler")
+    return quer, laengs
+
+
+def entzerren(bild: np.ndarray, faktoren: tuple[float, float]) -> np.ndarray:
+    """Rechnet den Maßstabsfehler aus dem ganzen Scan heraus. Vor finde_teile anwenden, damit Drehung und Maße stimmen."""
+    quer, laengs = faktoren
+    if quer == laengs == 1.0:
+        return bild
+    h, b = bild.shape[:2]
+    return cv2.resize(bild, (round(b / quer), round(h / laengs)), interpolation=cv2.INTER_CUBIC)
 
 
 def _scharf(grau: np.ndarray, kontur: np.ndarray, weite: int) -> float:
